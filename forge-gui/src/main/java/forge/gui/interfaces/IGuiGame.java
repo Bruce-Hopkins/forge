@@ -15,6 +15,7 @@ import forge.game.player.PlayerView;
 import forge.game.spellability.SpellAbilityView;
 import forge.game.zone.ZoneType;
 import forge.gamemodes.match.DrawOfferMessage;
+import forge.gamemodes.match.PriorityPromptState;
 import forge.gamemodes.match.Selection;
 import forge.gamemodes.match.YieldUpdate;
 import forge.gamemodes.match.input.InputConfirm;
@@ -99,6 +100,9 @@ public interface IGuiGame {
 
     void flashIncorrectAction();
     void alertUser();
+
+    /** Tells the GUI what kind of priority stop the prompt is showing; NONE for every other prompt. No-op by default. */
+    default void setPriorityPromptState(PlayerView owner, PriorityPromptState state) {}
 
     default void updatePhase(boolean saveState) {}
     default void updateTurn(PlayerView player) {}

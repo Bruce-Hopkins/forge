@@ -12,6 +12,7 @@ import forge.game.spellability.StackItemView;
 import forge.game.zone.ZoneType;
 import forge.gamemodes.match.DrawOfferMessage;
 import forge.gamemodes.match.NextGameDecision;
+import forge.gamemodes.match.PriorityPromptState;
 import forge.gamemodes.match.Selection;
 import forge.gamemodes.match.YieldUpdate;
 import forge.gui.interfaces.IGuiGame;
@@ -43,6 +44,7 @@ public enum ProtocolMethod implements IHasForgeLog {
     updateButtons       (Mode.SERVER, Void.TYPE, PlayerView.class, String.class, String.class, Boolean.TYPE, Boolean.TYPE, Boolean.TYPE),
     flashIncorrectAction(Mode.SERVER, Void.TYPE),
     alertUser           (Mode.SERVER, Void.TYPE),
+    setPriorityPromptState(Mode.SERVER, Void.TYPE, PlayerView.class, PriorityPromptState.class),
     enableOverlay       (Mode.SERVER, Void.TYPE),
     disableOverlay      (Mode.SERVER, Void.TYPE),
     finishGame          (Mode.SERVER, Void.TYPE),

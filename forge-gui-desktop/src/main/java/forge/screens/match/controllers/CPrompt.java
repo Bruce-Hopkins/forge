@@ -33,6 +33,7 @@ import javax.swing.JButton;
 
 import forge.game.GameView;
 import forge.game.card.CardView;
+import forge.gamemodes.match.PriorityPromptState;
 import forge.gui.FThreads;
 import forge.gui.framework.ICDoc;
 import forge.gui.framework.SDisplayUtil;
@@ -142,6 +143,10 @@ public class CPrompt implements ICDoc {
 
     private void selectButtonCancel() {
         matchUI.getGameController().selectButtonCancel();
+    }
+
+    public void setPriorityState(final PriorityPromptState state) {
+        view.setPriorityState(state);
     }
 
     public void setMessage(final String s0, final CardView card) {

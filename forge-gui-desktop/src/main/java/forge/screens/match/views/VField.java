@@ -159,6 +159,8 @@ public class VField implements IVDoc<CField> {
     private final Border borderAvatarHighlighted = new LineBorder(Color.red, 2);
     // dashed while the player can be picked as a target, solid red once picked
     private final Border borderAvatarSelectable = BorderFactory.createDashedBorder(new Color(255, 215, 0), 2f, 5f, 3f, false);
+    // solid green around the player (or team) whose turn it is
+    private final Border borderAvatarActiveTurn = new LineBorder(new Color(46, 160, 67), 2);
 
     private final TabDiffTracker tabDiff = new TabDiffTracker();
 
@@ -215,7 +217,7 @@ public class VField implements IVDoc<CField> {
             public void mouseExited(final MouseEvent e) {
                 avatarArea.setOpaque(false);
                 if (!isHighlighted()) {
-                    avatarArea.setBorder(control.getMatchUI().isSelectable(player) ? borderAvatarSelectable : borderAvatarSimple);
+                    avatarArea.setBorder(restingAvatarBorder());
                 }
             }
         });
@@ -287,9 +289,18 @@ public class VField implements IVDoc<CField> {
     /** Solid red frame once the player is picked, dashed frame while the player can be picked, none otherwise. */
     public void updateAvatarBorder() {
         final boolean highlighted = isHighlighted();
-        avatarArea.setBorder(highlighted ? borderAvatarHighlighted
-                : control.getMatchUI().isSelectable(player) ? borderAvatarSelectable : borderAvatarSimple);
+        avatarArea.setBorder(highlighted ? borderAvatarHighlighted : restingAvatarBorder());
         avatarArea.setOpaque(highlighted);
+    }
+
+    /** Selection borders win; otherwise the player whose turn it is gets a green frame. */
+    private Border restingAvatarBorder() {
+        if (control.getMatchUI().isSelectable(player)) {
+            return borderAvatarSelectable;
+        }
+        final GameView gv = control.getMatchUI().getGameView();
+        final PlayerView turnPlayer = gv == null ? null : gv.getPlayerTurn();
+        return player != null && turnPlayer != null && player.sharesTeamWith(turnPlayer) ? borderAvatarActiveTurn : borderAvatarSimple;
     }
 
     public void setAvatar(final SkinImage avatar) {

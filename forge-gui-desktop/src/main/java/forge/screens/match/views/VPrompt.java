@@ -17,6 +17,7 @@
  */
 package forge.screens.match.views;
 
+import java.awt.Color;
 import java.awt.Font;
 import java.awt.Insets;
 import java.awt.event.KeyAdapter;
@@ -24,12 +25,15 @@ import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 
+import javax.swing.BorderFactory;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.ScrollPaneConstants;
 import javax.swing.SwingConstants;
+import javax.swing.border.Border;
 
 import forge.game.card.CardView;
+import forge.gamemodes.match.PriorityPromptState;
 import forge.gui.framework.DragCell;
 import forge.gui.framework.DragTab;
 import forge.gui.framework.EDocID;
@@ -69,6 +73,12 @@ public class VPrompt implements IVDoc<CPrompt> {
     private final FButton btnAffectedCards = new FButton(localizer.getMessage("lblShowAffectedCards"));
     private Runnable affectedCardsAction;
     private CardView card = null;
+
+    private static final Color COLOR_YOUR_TURN = new Color(46, 160, 67);
+    private static final Color COLOR_RESPOND = new Color(230, 150, 30);
+    private static final Color COLOR_PASSIVE = new Color(110, 110, 110);
+    private Border defaultMessageBorder;
+    private boolean defaultMessageBorderSaved;
 
     public void setCardView(final CardView card) {
         this.card = card;
@@ -203,6 +213,26 @@ public class VPrompt implements IVDoc<CPrompt> {
             parentCell.getBody().revalidate();
             parentCell.getBody().repaint();
         }
+    }
+
+    /** Frames the message in a color that says what the stop is asking for; NONE restores the plain look. */
+    public void setPriorityState(final PriorityPromptState state) {
+        if (!defaultMessageBorderSaved) {
+            defaultMessageBorder = messageScroller.getBorder();
+            defaultMessageBorderSaved = true;
+        }
+        final Color color = switch (state) {
+            case YOUR_TURN -> COLOR_YOUR_TURN;
+            case RESPOND -> COLOR_RESPOND;
+            case OPPONENT_TURN, OWN_STACK -> COLOR_PASSIVE;
+            default -> null;
+        };
+        if (color == null) {
+            messageScroller.setBorder(defaultMessageBorder);
+        } else {
+            messageScroller.setBorder(BorderFactory.createLineBorder(color, state.needsAttention() ? 3 : 1));
+        }
+        messageScroller.repaint();
     }
 
     //========= Retrieval methods

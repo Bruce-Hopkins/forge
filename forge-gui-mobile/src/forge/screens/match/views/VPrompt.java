@@ -26,6 +26,7 @@ import forge.localinstance.properties.ForgeConstants;
 import forge.localinstance.properties.ForgePreferences.FPref;
 import forge.model.FModel;
 import forge.screens.match.MatchController;
+import forge.gamemodes.match.PriorityPromptState;
 import forge.gamemodes.match.YieldController;
 import forge.toolbox.FEvent;
 import com.badlogic.gdx.graphics.g2d.Batch;
@@ -61,6 +62,11 @@ public class VPrompt extends FContainer {
     private final MessageLabel lblMessage;
     private String message;
     private CardView card;
+    private PriorityPromptState priorityState = PriorityPromptState.NONE;
+    private static final Color STATE_YOUR_TURN = new Color(46 / 255f, 160 / 255f, 67 / 255f, 1f);
+    private static final Color STATE_RESPOND = new Color(230 / 255f, 150 / 255f, 30 / 255f, 1f);
+    private static final Color STATE_PASSIVE = new Color(110 / 255f, 110 / 255f, 110 / 255f, 1f);
+    private static final float STATE_STRIP_HEIGHT = Utils.scale(3);
 
     private static final float UNDO_SIZE = HEIGHT * 0.62f;
     private static final float UNDO_GAP = Utils.scale(10);
@@ -183,10 +189,26 @@ public class VPrompt extends FContainer {
     public void setMessage(String message0) {
         message = message0;
         card = null;
+        priorityState = PriorityPromptState.NONE;
     }
     public void setMessage(String message0, CardView card0) {
         message = message0;
         card = card0;
+        priorityState = PriorityPromptState.NONE; //a priority prompt sets its state right after its message
+    }
+
+    /** Colors a strip along the top of the prompt by what the priority stop is asking for. */
+    public void setPriorityState(PriorityPromptState state) {
+        priorityState = state == null ? PriorityPromptState.NONE : state;
+    }
+
+    private static Color priorityStripColor(PriorityPromptState state) {
+        return switch (state) {
+            case YOUR_TURN -> STATE_YOUR_TURN;
+            case RESPOND -> STATE_RESPOND;
+            case OPPONENT_TURN, OWN_STACK -> STATE_PASSIVE;
+            default -> null;
+        };
     }
 
     /** Flashes animation on input panel if play is currently waiting on input. */
@@ -384,9 +406,13 @@ public class VPrompt extends FContainer {
         if (isFrostedMatch()) {
             //the match's own prompt lets the background show through, a dialog's prompt must hide what is behind it
             g.fillRect(overMatch ? COMPACT_SCRIM : GLASS_SOLID, 0, 0, getWidth(), getHeight());
-            return;
+        } else {
+            g.fillRect(getBackColor(), 0, 0, getWidth(), getHeight());
         }
-        g.fillRect(getBackColor(), 0, 0, getWidth(), getHeight());
+        final Color strip = priorityStripColor(priorityState);
+        if (strip != null) {
+            g.fillRect(strip, 0, 0, getWidth(), priorityState.needsAttention() ? STATE_STRIP_HEIGHT : STATE_STRIP_HEIGHT / 2);
+        }
     }
     
     private class MessageLabel extends FDisplayObject {

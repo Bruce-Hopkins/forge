@@ -630,7 +630,7 @@ public class YieldController {
         return false;
     }
 
-    private static boolean targetsPlayerOrPermanents(StackItemView si, PlayerView player) {
+    public static boolean targetsPlayerOrPermanents(StackItemView si, PlayerView player) {
         FCollectionView<PlayerView> targetPlayers = si.getTargetPlayers();
         if (targetPlayers != null) {
             for (PlayerView target : targetPlayers) {

@@ -17,6 +17,7 @@ import forge.game.player.PlayerView;
 import forge.game.spellability.SpellAbilityView;
 import forge.game.zone.ZoneType;
 import forge.gamemodes.match.DrawOfferMessage;
+import forge.gamemodes.match.PriorityPromptState;
 import forge.gamemodes.match.Selection;
 import forge.gamemodes.match.YieldUpdate;
 import forge.gamemodes.net.server.DeltaSyncManager;
@@ -347,6 +348,11 @@ public class ProtocolGuiGame extends NetworkGuiGame implements IHasForgeLog {
     @Override
     public void alertUser() {
         send(ProtocolMethod.alertUser);
+    }
+
+    @Override
+    public void setPriorityPromptState(final PlayerView owner, final PriorityPromptState state) {
+        send(ProtocolMethod.setPriorityPromptState, owner, state);
     }
 
     @Override

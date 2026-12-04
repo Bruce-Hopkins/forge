@@ -53,6 +53,7 @@ import forge.game.player.PlayerView;
 import forge.game.spellability.SpellAbilityView;
 import forge.game.zone.ZoneType;
 import forge.gamemodes.match.DrawOfferMessage;
+import forge.gamemodes.match.PriorityPromptState;
 import forge.gamemodes.match.Selection;
 import forge.gamemodes.match.YieldMarker;
 import forge.gamemodes.net.NetworkGuiGame;
@@ -375,6 +376,11 @@ public class MatchController extends NetworkGuiGame {
     @Override
     public void alertUser() {
         //TODO
+    }
+
+    @Override
+    public void setPriorityPromptState(final PlayerView owner, final PriorityPromptState state) {
+        view.getPrompt(owner).setPriorityState(state);
     }
 
     private List<PlayerView> lastPlayers = new ArrayList<>();

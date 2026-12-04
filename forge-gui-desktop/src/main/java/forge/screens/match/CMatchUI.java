@@ -67,6 +67,7 @@ import forge.game.spellability.StackItemView;
 import forge.game.zone.ZoneType;
 import forge.util.IHasForgeLog;
 import forge.gamemodes.match.DrawOfferMessage;
+import forge.gamemodes.match.PriorityPromptState;
 import forge.gamemodes.match.Selection;
 import forge.gamemodes.match.YieldMarker;
 import forge.gamemodes.net.NetworkGuiGame;
@@ -955,6 +956,11 @@ public final class CMatchUI
     }
 
     @Override
+    public void setPriorityPromptState(final PlayerView owner, final PriorityPromptState state) {
+        FThreads.invokeInEdtNowOrLater(() -> cPrompt.setPriorityState(state));
+    }
+
+    @Override
     public void updatePhase(boolean saveState) {
         final PhaseType ph = getGameView().getPhase();
         if (ph == null) {
@@ -985,6 +991,14 @@ public final class CMatchUI
         SDisplayUtil.showTab(nextField);
         cPrompt.updateText();
         repaintCardOverlays();
+        for (final VField f : getFieldViews()) {
+            f.updateAvatarBorder();
+        }
+        // Announce the turn only to the player whose turn it is, and not in AI-vs-AI spectating
+        if (player != null && isLocalPlayer(player) && !player.isAI()) {
+            final String bannerText = Localizer.getInstance().getMessage("lblPromptYourTurnBanner");
+            FThreads.invokeInEdtNowOrLater(() -> TurnBanner.show(bannerText));
+        }
     }
 
     @Override
@@ -1165,6 +1179,7 @@ public final class CMatchUI
     }
 
     public void showPromptMessageNoCancel(final PlayerView playerView, final String message) {
+        cPrompt.setPriorityState(PriorityPromptState.NONE);
         cPrompt.setMessage(message, null);
         notePromptMessage(message);
     }
@@ -1172,6 +1187,8 @@ public final class CMatchUI
     @Override
     public void showPromptMessage(PlayerView playerView, String message, CardView card) {
         cancelAwaitNextInput();
+        // Every prompt starts plain; a priority prompt re-colors itself right after (see InputPassPriority)
+        cPrompt.setPriorityState(PriorityPromptState.NONE);
         cPrompt.setMessage(message, card);
         notePromptMessage(message);
     }

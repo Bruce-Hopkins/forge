@@ -26,9 +26,11 @@ import forge.game.player.Player;
 import forge.game.player.PlayerView;
 import forge.game.player.actions.PassPriorityAction;
 import forge.game.spellability.SpellAbility;
+import forge.game.spellability.SpellAbilityStackInstance;
 import forge.game.spellability.StackItemView;
 import forge.game.undo.UndoManager;
 import forge.gamemodes.match.DeclineScope;
+import forge.gamemodes.match.PriorityPromptState;
 import forge.gamemodes.match.SuggestionType;
 import forge.gamemodes.match.YieldController;
 import forge.gamemodes.match.YieldUpdate;
@@ -39,6 +41,7 @@ import forge.util.collect.FCollectionView;
 import forge.model.FModel;
 import forge.player.GamePlayerUtil;
 import forge.player.PlayerControllerHuman;
+import forge.util.CardTranslation;
 import forge.util.ITriggerEvent;
 import forge.util.Localizer;
 import forge.util.ThreadUtil;
@@ -170,23 +173,92 @@ public class InputPassPriority extends InputSyncronizedBase {
         pendingSuggestionMessage = null;
 
         showSelection();
-        showMessage(getTurnPhasePriorityMessage(getController().getGame()));
+        final Game game = getController().getGame();
+        final PriorityPromptState state = classifyPrompt(game);
+        final SpellAbilityStackInstance top = game.getStack().peek();
+        showMessage(getPromptHeadline(game, state) + "\n\n" + getTurnPhasePriorityMessage(game),
+                top == null ? (CardView) null : CardView.get(top.getSourceCard()));
         chosenSa = null;
         Localizer localizer = Localizer.getInstance();
-        /*if (getController().canUndoLastAction()) { //allow undoing with cancel button if can undo last action
-            getController().getGui().updateButtons(getOwner(), localizer.getMessage("lblOK"), localizer.getMessage("lblUndo") + " (" + getController().getGame().getStack().getUndoStackSize() + ")", true, true, true);
-        }*/
+        final String okLabel = localizer.getMessage(getOkLabelKey(state));
         if (getController().canUndoLastAction()) {
-            final UndoManager um = getController().getGame().getUndoManager();
+            final UndoManager um = game.getUndoManager();
             final int n = um.undosLeft();
             final String undoLabel = localizer.getMessage("lblUndo") + (n > 0 ? " (" + n + ")" : "");
-            getController().getGui().updateButtons(getOwner(), localizer.getMessage("lblOK"), undoLabel, true, true, true, true);
+            getController().getGui().updateButtons(getOwner(), okLabel, undoLabel, true, true, true, true);
         }
         else { //otherwise allow ending turn with cancel button
-            getController().getGui().updateButtons(getOwner(), localizer.getMessage("lblOK"), localizer.getMessage("lblEndTurn"), true, true, true);
+            getController().getGui().updateButtons(getOwner(), okLabel, localizer.getMessage("lblEndTurn"), true, true, true);
         }
+        getController().getGui().setPriorityPromptState(getOwner(), state);
 
-        getController().getGui().alertUser();
+        // Only flash for stops that ask something of the player; passive passes stay quiet.
+        if (state.needsAttention()) {
+            getController().getGui().alertUser();
+        }
+    }
+
+    private PriorityPromptState classifyPrompt(final Game game) {
+        final Player me = getController().getPlayer();
+        final Player turnPlayer = game.getPhaseHandler().getPlayerTurn();
+        final SpellAbilityStackInstance top = game.getStack().peek();
+        final boolean myTurn = me != null && turnPlayer != null && me.sharesTeamWith(turnPlayer);
+        final boolean topIsMine = top != null && me != null && top.getActivatingPlayer() != null
+                && me.sharesTeamWith(top.getActivatingPlayer());
+        return PriorityPromptState.classify(myTurn, top == null, topIsMine);
+    }
+
+    static String getOkLabelKey(final PriorityPromptState state) {
+        return switch (state) {
+            case YOUR_TURN -> "lblPromptBtnNextPhase";
+            case OPPONENT_TURN, RESPOND -> "lblPromptBtnPass";
+            case OWN_STACK -> "lblPromptBtnResolve";
+            default -> "lblOK";
+        };
+    }
+
+    /** One line at the top of the prompt that says, in plain words, whose move it is and why. */
+    private String getPromptHeadline(final Game game, final PriorityPromptState state) {
+        final Localizer loc = Localizer.getInstance();
+        final String phase = game.getPhaseHandler().getPhase() == null ? "" : game.getPhaseHandler().getPhase().nameForUi;
+        final SpellAbilityStackInstance top = game.getStack().peek();
+        switch (state) {
+            case YOUR_TURN:
+                return loc.getMessage("lblPromptYourTurn", phase);
+            case OPPONENT_TURN: {
+                final Player turnPlayer = game.getPhaseHandler().getPlayerTurn();
+                return loc.getMessage("lblPromptOpponentTurn", turnPlayer == null ? "" : turnPlayer.getName(), phase);
+            }
+            case RESPOND: {
+                final Player activator = top.getActivatingPlayer();
+                final String who = activator == null ? "" : activator.getName();
+                final String name = visibleSourceName(top);
+                String line = name == null
+                        ? loc.getMessage("lblPromptRespondUnknown", who)
+                        : loc.getMessage("lblPromptRespond", who, name);
+                final PlayerView self = getOwner();
+                if (self != null && YieldController.targetsPlayerOrPermanents(top.getView(), self)) {
+                    line += " " + loc.getMessage("lblPromptTargetsYou");
+                }
+                return line + "\n" + loc.getMessage("lblPromptRespondHint");
+            }
+            case OWN_STACK: {
+                final String name = visibleSourceName(top);
+                return name == null ? loc.getMessage("lblPromptOwnStackUnknown") : loc.getMessage("lblPromptOwnStack", name);
+            }
+            default:
+                return "";
+        }
+    }
+
+    /** The name the player is allowed to see; null for face-down sources so nothing hidden leaks. */
+    private static String visibleSourceName(final SpellAbilityStackInstance si) {
+        final Card source = si == null ? null : si.getSourceCard();
+        if (source == null || source.isFaceDown()) {
+            return null;
+        }
+        final String name = CardTranslation.getTranslatedName(source);
+        return name == null || name.isEmpty() ? null : name;
     }
 
     private boolean isAlreadyYielding() {
